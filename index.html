@@ -8590,6 +8590,7 @@ html[data-theme="dark"] .pose img { filter: brightness(0.9); }
 (function() {
   var form = document.getElementById('contactForm');
   if (!form) return;
+  var t0 = Date.now(); // spamfilter: het script accepteert alleen berichten met _t (dec 2026)
   var btn = document.getElementById('contactSubmit');
   var ok = document.getElementById('contactSuccess');
   var err = document.getElementById('contactError');
@@ -8600,7 +8601,7 @@ html[data-theme="dark"] .pose img { filter: brightness(0.9); }
     err.style.display = 'none';
     fetch(form.action, {
       method: 'POST',
-      body: new URLSearchParams(new FormData(form)),
+      body: (function() { var d = new URLSearchParams(new FormData(form)); d.set('_t', 'nvo1-' + (Date.now() - t0)); return d; })(),
       mode: 'no-cors'
     }).then(function() {
       form.style.display = 'none';
