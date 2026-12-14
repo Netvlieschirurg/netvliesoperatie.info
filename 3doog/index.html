@@ -857,6 +857,9 @@ function sectionFace(pts, ang, lift = 0) {
   for (let i = 0; i < p.count; i++) { const u = p.getX(i), v = p.getY(i); p.setXYZ(i, u * Math.cos(ang) - lift * Math.sin(ang), u * Math.sin(ang) + lift * Math.cos(ang), v); }
   g.computeVertexNormals(); return g;
 }
+// licht: the ciliary body in section follows Koen's drawing (muscle, stroma, processes with their crenated pigment epithelium),
+// fitted into the model's own ciliary body shape (iris root → ora); like every cut face it is shown in grey
+const cbSecImg = await new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = 'assets/cb-section.webp'; });
 // meridional section of the whole uvea as ONE continuous piece: iris → ciliary body → choroid,
 // with the pigment epithelium running unbroken from the pupil margin over the ciliary body into the RPE
 {
@@ -1007,6 +1010,13 @@ function sectionFace(pts, ang, lift = 0) {
     { const lay = g.canvas; g = gMain; g.save(); g.filter = 'blur(1.4px)'; g.drawImage(lay, 0, 0); g.restore(); }   /* slightly soft, like a micrograph */
     { const cp = [...outer.filter(q => Math.atan2(q.x, q.y) < ora + 1 * deg), ...trans, ...cil, ...root, ...angle]; g.save(); path(g, cp, true); g.clip(); g.filter = 'blur(8px)'; g.fillStyle = 'rgba(70,34,40,.22)'; g.fill(); g.restore(); }   /* ciliary body section a little darker */
     g.lineJoin = 'round'; g.lineCap = 'round'; path(g, [...chorIn, ...trans, ...cil, ...root, ...irP, ...pup]); g.save(); g.filter = 'blur(5px)'; g.strokeStyle = 'rgba(60,40,30,.42)'; g.lineWidth = .06 * pxmm; g.stroke(); g.restore();   /* pigment epithelium: dark, slightly soft edge (micrograph-like) */   /* one crisp pigment epithelium (RPE → ciliary → iris), unblurred; half lies outside the section, ~25 µm visible */
+    if (cbSecImg) { g.save(); path(g, outline, true); g.clip(); g.drawImage(cbSecImg, X(V(5.0, 0)), Y(V(0, 9.95)), (10.3 - 5.0) * S, (9.95 - 5.3) * S);   /* licht: the drawn ciliary body on top */
+      { const pe = (pts, w) => { g.beginPath(); for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], n = Math.max(1, Math.ceil(a.distanceTo(b) / .01));
+          for (let j = 0; j < n; j++) { const t = j / n, x = X(V(a.x + (b.x - a.x) * t, 0)), y = Y(V(0, a.y + (b.y - a.y) * t)), rr = w * S * R(.7, 1.25); g.moveTo(x + rr, y); g.arc(x, y, rr, 0, 2 * PI); } } g.fill(); };
+        g.filter = 'blur(0.6px)'; g.fillStyle = 'rgb(30,24,20)';   /* pigment epithelium: one thin dark layer of pigmented cells (slightly beaded inner edge) */
+        pe([...trans, ...cil, ...root], .028);   /* over the ciliary body (~0.03 mm), running into the RPE at the ora */
+        pe([...root.slice(-4), ...irP, ...pup], .04); g.filter = 'none'; }   /* and over the back of the iris (~0.04 mm), as before; the outline clips the outer half */
+      g.restore(); }
     { const gT = g, im = new Image(); im.onload = () => {   /* user-drawn section of ciliary body + iris, affine-fitted on pupil margin, iris root and ora; greyscale */
         const src = [[85, 560], [25, 300], [300, 6], [205, 300], [62, 335]], dst = [V(1.9, irAz(1.9)), mp(RSi, thSpur), mp(RSi, ora), mp(RSi - tCB(thApex + 2 * deg), thApex + 2 * deg), V(5.9, irAz(5.7))].map(q => [X(q), Y(q)]);   /* pupil margin, scleral spur, ora (outer), process crest, iris root */
         const det = (m) => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
