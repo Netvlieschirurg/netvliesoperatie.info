@@ -205,13 +205,13 @@
     const dpr = window.devicePixelRatio || 1;
     const HIGH = { pr: 2, tr: 1, sh: 1 };
     // refraction is never sampled below ~60 % of screen resolution: coarser than that shows bright blobs at the limbus
-    const LOW = [ { pr: 1, tr: 1, sh: 20 }, { pr: .8, tr: .85, sh: 20 }, { pr: .67, tr: .9, sh: 20 } ];
-    let saved = null; try { saved = localStorage.getItem('oog-quality'); } catch (e) {}
+    const LOW = [ { pr: 1.25, tr: 1, sh: 20 }, { pr: 1, tr: .85, sh: 20 }, { pr: .8, tr: .9, sh: 20 } ];   // licht: Laag begint op 1,25x
+    let saved = null; try { saved = localStorage.getItem('oog-quality-licht'); } catch (e) {}
     let mode = saved === 'low' ? 'low' : 'high', step = 0, chosen = saved === 'low' || saved === 'high', shEvery = 1, n = 0;
     const qButtons = [...document.querySelectorAll('button[data-q]')];
     const apply = () => {
       const T = mode === 'high' ? HIGH : LOW[step], px = Math.max(1, stage.clientWidth * stage.clientHeight);
-      R.setPixelRatio(Math.max(.5, Math.min(dpr, T.pr, Math.sqrt(4.6e6 / px))));   // never more than ~4.6 million pixels per frame
+      R.setPixelRatio(Math.max(.5, Math.min(Math.max(dpr, 1.5), T.pr, Math.sqrt(8.3e6 / px))));   // licht: ook op gewone schermen 1,5x (strakkere randen), hooguit ~8 miljoen pixels per beeld
       stage.kick && stage.kick(300);
       R.transmissionResolutionScale = T.tr;
       shEvery = T.sh; R.shadowMap.autoUpdate = shEvery === 1; R.shadowMap.needsUpdate = true;
@@ -239,7 +239,7 @@
     // the visitor's own choice wins and is remembered on this device
     qButtons.forEach(b => b.addEventListener('click', () => {
       mode = b.dataset.q; step = 0; chosen = true; locked = mode === 'high';
-      try { localStorage.setItem('oog-quality', mode); } catch (e) {}
+      try { localStorage.setItem('oog-quality-licht', mode); } catch (e) {}
       restart(); apply(); stage.kick(1500);
     }));
 
@@ -273,7 +273,7 @@
     };
     R.setAnimationLoop(stage._loop);
     window.__oogTier = () => ({ mode, step, chosen, locked, soft, pr: R.getPixelRatio(), tr: R.transmissionResolutionScale, shEvery });
-    window.__oogTier.reset = () => { mode = soft ? 'low' : 'high'; step = soft ? 1 : 0; chosen = false; locked = false; try { localStorage.removeItem('oog-quality'); } catch (e) {} restart(); warm = performance.now() + 500; apply(); };
+    window.__oogTier.reset = () => { mode = soft ? 'low' : 'high'; step = soft ? 1 : 0; chosen = false; locked = false; try { localStorage.removeItem('oog-quality-licht'); } catch (e) {} restart(); warm = performance.now() + 500; apply(); };
   });
 
   // edition line, as on the rest of the site
@@ -640,7 +640,10 @@ float secS(vec3 p, out float r, out float th){ r = length(p); th = acos(clamp(p.
     else { float cx = s / 0.012, f = fract(cx); float wall = 1.0 - smoothstep(0.02, 0.06, min(f, 1.0 - f)); float gran = fb(vec2(s * 1800.0, y * 1800.0));
       col = mix(lin(vec3(0.30, 0.15, 0.08)), lin(vec3(0.12, 0.06, 0.03)), smoothstep(0.98, 0.95, u) * 0.6 + 0.4 * gran); col = mix(col, lin(vec3(0.42, 0.24, 0.16)), wall * 0.6);
       float m = nuc(vec2(cx, (u - 0.94) / 0.06 - 0.15), vec2(0.28, 0.25), 1.0, 0.1, e); col = mix(col, lin(vec3(0.36, 0.24, 0.24)), m * smoothstep(0.96, 0.985, u)); }   /* RPE */
-    { float px2 = length(fwidth(vSecP)); vec3 avg = u < nfl ? pil : u < 0.2 ? mix(pil, nD, 0.25) : u < 0.34 ? mix(pil, pil2, 0.25) : u < 0.48 ? mix(pil2, nD, 0.55) : u < 0.55 ? mix(pil, pil2, 0.4) : u < 0.745 ? mix(pil2, nD * 0.85, 0.6) : u < 0.755 ? col : u < 0.94 ? lin(vec3(0.84, 0.70, 0.66)) : lin(vec3(0.2, 0.1, 0.05));
+    { float px2 = length(fwidth(vSecP)), du = min(fwidth(u), 0.25); vec3 avg = vec3(0.0);   /* licht: laagtinten gemiddeld over de breedte van één pixel: dunne lagen zonder streepjes */
+      for (int k = -2; k <= 2; k++) { float uu = clamp(u + float(k) * 0.25 * du, 0.0, 1.0);
+        avg += uu < nfl ? pil : uu < 0.2 ? mix(pil, nD, 0.25) : uu < 0.34 ? mix(pil, pil2, 0.25) : uu < 0.48 ? mix(pil2, nD, 0.55) : uu < 0.55 ? mix(pil, pil2, 0.4) : uu < 0.745 ? mix(pil2, nD * 0.85, 0.6) : uu < 0.755 ? (k == 0 ? col : mix(pil2, nD * 0.85, 0.6)) : uu < 0.94 ? lin(vec3(0.84, 0.70, 0.66)) : lin(vec3(0.2, 0.1, 0.05)); }
+      avg /= 5.0;
       col = mix(col, avg, smoothstep(0.0008, 0.002, px2)); }   /* cells smaller than a few pixels fade to their layer tone: no shimmering dots */
     diffuseColor.rgb = col;
     { float Rf = u < 0.015 ? 0.9 : u < nfl ? 0.82 : u < 0.2 ? 0.32 : u < 0.34 ? 0.58 : u < 0.48 ? 0.26 : u < 0.55 ? 0.62 : u < 0.745 ? 0.12 : u < 0.755 ? 0.45 : u < 0.8 ? 0.18 : u < 0.84 ? 0.86 : u < 0.9 ? 0.3 : u < 0.93 ? 0.7 : 0.97;   /* ILM · RNFL · GCL · IPL · INL · OPL · ONL · ELM · myoid · ellipsoid zone · OS · interdigitation · RPE/Bruch */
@@ -655,6 +658,8 @@ float secS(vec3 p, out float r, out float th){ r = length(p); th = acos(clamp(p.
     else if (u < 0.92) { float sc = u < 0.45 ? 0.04 : 0.075, w, l, sh; vessel(q / sc, u < 0.45 ? 0.3 : 0.36, 1.6, w, l, sh);   /* few, larger, soft vessels: reads as tissue at normal zoom, not as dots */
       /* no wall rings */ col = mix(col, mix(blood * 0.6, blood * 0.4, smoothstep(0.2, 0.9, sh)), 0.85 * l); }   /* Sattler (medium) and Haller (large) vessels */
     else col = mix(lin(vec3(0.42, 0.24, 0.18)), mel, 0.5 + 0.5 * sin(u * 600.0 + s * 20.0));   /* suprachoroid lamellae */
+    { float px2 = length(fwidth(vSecP)); vec3 avgC = u < 0.04 ? col : u < 0.13 ? mix(lin(vec3(0.60, 0.20, 0.16)), blood, 0.55) : u < 0.92 ? mix(mix(stroma, mel, 0.22), blood * 0.5, 0.25) : mix(lin(vec3(0.42, 0.24, 0.18)), mel, 0.5);
+      col = mix(col, avgC, smoothstep(0.0012, 0.004, px2)); }   /* licht: geen glinsterende puntjes in het vaatvlies */
     diffuseColor.rgb = col;
     { float Rf = u < 0.04 ? 0.95 : u < 0.13 ? 0.6 : u < 0.92 ? 0.48 : 0.3; if (u >= 0.13 && u < 0.92) { float sc = u < 0.45 ? 0.05 : 0.1, w, l, sh; vessel(q / sc, u < 0.45 ? 0.35 : 0.45, 2.2, w, l, sh); Rf = mix(Rf, 0.62, 0.4 * w); Rf = mix(Rf, 0.06, l); }   /* vessel lumina hyporeflective */
       octV = clamp(0.2 + 1.1 * (greyOf(col) - 0.18), 0.0, 1.0); { float px = length(fwidth(vSecP)); octV = mix(octV, 0.38, smoothstep(0.0015, 0.005, px)); } octDone = 1.0; } }`;   /* choroid: its drawn layers and vessels in grey */
@@ -3058,12 +3063,12 @@ for (const [id, re, on0] of [['toggle-vessels', /^(vortex_|ciliary_[av]_)/, fals
     layer.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:7';
     document.body.appendChild(layer);
     const css = document.createElement('style');
-    css.textContent = `.oog-pin{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;pointer-events:auto;cursor:help;border:0;background:none;padding:6px;margin:-12px 0 0 -12px;font:600 12px/1 'IBM Plex Sans',system-ui,sans-serif;color:#1a1a1a;transition:opacity .2s;will-change:transform}
-      .oog-pin i{display:block;width:12px;height:12px;border-radius:50%;background:#a87800;box-shadow:0 0 0 2px #fff,0 1px 4px rgba(0,0,0,.45);flex:none}
+    css.textContent = `.oog-pin{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;pointer-events:auto;cursor:help;border:0;background:none;padding:10px;margin:-13.5px 0 0 -13.5px;font:600 12px/1 'IBM Plex Sans',system-ui,sans-serif;color:#1a1a1a;transition:opacity .2s;will-change:transform}
+      .oog-pin i{display:block;width:7px;height:7px;border-radius:50%;background:rgba(168,120,0,.35);box-shadow:0 0 0 1px rgba(255,255,255,.55);flex:none;transition:background .15s,box-shadow .15s}
       .oog-pin span{background:rgba(255,255,255,.92);border:1px solid #1a1a1a;padding:4px 7px;white-space:nowrap;letter-spacing:.02em}
       .oog-pin.flip{flex-direction:row-reverse}
       .oog-pin.dot span{display:none}
-      .oog-pin:hover i,.oog-pin:focus-visible i{background:#1a1a1a}
+      .oog-pin:hover i,.oog-pin:focus-visible i{background:#a87800;box-shadow:0 0 0 1.5px #fff}
       @media (max-width:700px){.oog-pin span{display:none}}`;
     document.head.appendChild(css);
     for (const P of PINS) {
@@ -3109,7 +3114,7 @@ for (const [id, re, on0] of [['toggle-vessels', /^(vortex_|ciliary_[av]_)/, fals
             const box = f => f ? [x - cw, y - 13, x + 12, y + 13] : [x - 12, y - 13, x + cw, y + 13];
             const hit = b => U.some(q => b[2] > q.left && b[0] < q.right && b[3] > q.top && b[1] < q.bottom) || placed.some(q => b[2] > q[0] && b[0] < q[2] && b[3] > q[1] && b[1] < q[3]);
             let b = box(false); if (hit(b)) { b = box(true); if (hit(b)) { P.el.classList.add('dot'); b = [x - 12, y - 12, x + 12, y + 12]; if (hit(b)) vis = false; } else P.el.classList.add('flip'); }
-            if (vis) { placed.push(b); P.el.style.transform = `translate(${(P.el.classList.contains('flip') ? x - cw + 24 : x).toFixed(1)}px,${y.toFixed(1)}px)`; } } }
+            if (vis) { placed.push(b); P.el.style.transform = `translate(${(P.el.classList.contains('flip') ? x - P.el.offsetWidth + 27 : x).toFixed(1)}px,${y.toFixed(1)}px)`; } } }
         else vis = false;
         P.el.style.opacity = vis ? '1' : '0'; P.el.style.pointerEvents = vis ? 'auto' : 'none'; P.el.tabIndex = vis ? 0 : -1;
       }
