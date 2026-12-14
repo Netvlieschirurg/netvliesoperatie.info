@@ -3059,24 +3059,26 @@ for (const [id, re, on0] of [['toggle-vessels', /^(vortex_|ciliary_[av]_)/, fals
       { c: ['rrd'], nl: ['Netvliesscheur', 'hier komt het vocht onder het netvlies'], en: ['Retinal tear', 'where fluid passes under the retina'], p: () => { const P = rrdParts(); if (!P || !P.flap) return null; const g = P.flap.geometry; g.computeBoundingSphere(); return toEye(P.flap, g.boundingSphere.center.clone()); } },
       { c: ['rrd'], nl: ['Losgelaten netvlies', 'met vocht tussen netvlies en pigmentepitheel'], en: ['Detached retina', 'fluid between retina and pigment epithelium'], p: () => pk && pk.s.clone() },
     ];
-    // callouts in the site's style: a see-through ring at the structure, a thin line out of the eye to its name.
+    // callouts in the site's style: a small thin ring at the structure, a thin line out of the eye to its name.
+    // They show only while the eye stands still (not while it turns, zooms or moves to a condition) and the Labels switch is on.
     // The names stand in a column left and right of the eye (as in an atlas), never over the eye, the menu or the text;
     // where there is no room (phones, close zoom) only the ring shows and a tap or hover gives the name.
     const layer = document.createElement('div');
-    layer.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:7';
+    layer.className = 'oog-layer moving'; layer.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:7';
     const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('style', 'position:absolute;inset:0;width:100%;height:100%;overflow:visible');
     layer.appendChild(svg); document.body.appendChild(layer);
     const css = document.createElement('style');
     css.textContent = `.oog-ring{position:absolute;left:0;top:0;width:31px;height:31px;margin:-15.5px 0 0 -15.5px;padding:0;border:0;background:none;display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:help;will-change:transform}
-      .oog-ring i{display:block;box-sizing:border-box;width:13px;height:13px;border-radius:50%;border:1.5px solid rgba(168,120,0,.9);background:rgba(255,255,255,.08);box-shadow:0 0 0 1px rgba(255,255,255,.6),0 0 3px rgba(0,0,0,.25);transition:background .15s,border-color .15s}
-      .oog-ring:hover i,.oog-ring:focus-visible i,.oog-ring.hot i{background:rgba(168,120,0,.35);border-color:#a87800}
+      .oog-layer{transition:opacity .3s}.oog-layer.moving{opacity:0;transition-duration:.12s}.oog-layer.moving *{pointer-events:none!important}
+      .oog-ring i{display:block;box-sizing:border-box;width:7px;height:7px;border-radius:50%;border:1px solid rgba(26,26,26,.6);background:none;transition:background .15s,border-color .15s}
+      .oog-ring:hover i,.oog-ring:focus-visible i,.oog-ring.hot i{background:rgba(168,120,0,.3);border-color:#a87800}
       .oog-ring:focus{outline:none}
       .oog-lab{position:absolute;left:0;top:0;padding:4px 0;font:400 13.5px/14px 'IBM Plex Sans',system-ui,sans-serif;color:#1a1a1a;white-space:nowrap;pointer-events:auto;cursor:help;will-change:transform;transition:color .15s}
       .oog-lab small{position:absolute;top:100%;left:0;margin-top:-1px;font-size:11.5px;letter-spacing:.05em;color:#a87800;opacity:0;transition:opacity .15s}
       .oog-lab.r small{left:auto;right:0}
       .oog-lab.hot{color:#a87800}.oog-lab.hot small{opacity:1}
-      .oog-line{fill:none;stroke:#1a1a1a;stroke-width:1;stroke-opacity:.5;transition:stroke .15s,stroke-opacity .15s}
+      .oog-line{fill:none;stroke:#1a1a1a;stroke-width:1;stroke-opacity:.6;transition:stroke .15s,stroke-opacity .15s}
       .oog-line.hot{stroke:#a87800;stroke-opacity:1}`;
     document.head.appendChild(css);
     for (const P of PINS) {
@@ -3129,8 +3131,18 @@ for (const [id, re, on0] of [['toggle-vessels', /^(vortex_|ciliary_[av]_)/, fals
       for (let k = 0; k < 48; k++) { const a = k / 48 * 2 * Math.PI; add(px(c0.clone().addScaledVector(u, rho * Math.cos(a)).addScaledVector(v, rho * Math.sin(a)))); }
       add(px(onCornea(0, 0))); for (let a = 0; a < 360; a += 30) { add(px(onCornea(a, 3))); add(px(onCornea(a, 5.8))); }
       return { x0, x1, y0, y1 }; };
+    const camP = new THREE.Vector3(1e9, 0, 0), camQ = new THREE.Quaternion(), camF = [0, 0, 0]; let lastMove = 0, stillT = 0, camT = 0;
     const update = () => {
       const id = cond(), cam = stage._camera, C = eye.worldToLocal(cam.position.clone()), U = ui(); rr = cv.getBoundingClientRect();
+      // does the view still move? (turning, zooming, panning, a new condition); the last slow tail of the damping counts as still
+      const now = performance.now(), f = [cam.fov, cam.zoom, cam.aspect], dt = Math.max(now - camT, 16) / 1000;   // speeds per second, so the same on fast and slow computers
+      const turn = 2 * Math.acos(Math.min(1, Math.abs(camQ.dot(cam.quaternion)))), shift = camP.distanceTo(cam.position) / cam.position.length();
+      const moved = turn / dt > .02 || shift / dt > .02 || turn > .002 || shift > .002 || f.some((v, i) => Math.abs(v - camF[i]) > 1e-3 * Math.abs(v));
+      camP.copy(cam.position); camQ.copy(cam.quaternion); f.forEach((v, i) => camF[i] = v); camT = now;
+      if (moved) lastMove = now;
+      const still = now - lastMove > 380;
+      if (!still) { clearTimeout(stillT); stillT = setTimeout(update, 420); if (PINS.some(P => tip.dataset.src === P.nl[0] || tip.dataset.src === P.en[0])) tip.style.display = 'none'; }
+      if (layer.classList.contains('moving') === still) layer.classList.toggle('moving', !still);
       if (id === 'rrd' && (n++ % 6 === 0 || !pk)) pk = peak();
       const items = [];
       for (const P of PINS) {
@@ -3163,7 +3175,7 @@ for (const [id, re, on0] of [['toggle-vessels', /^(vortex_|ciliary_[av]_)/, fals
         const L = o.P.lab, xe = o.side < 0 ? o.lx + o.tw + 14 : o.lx - 14, xt = o.side < 0 ? o.lx + o.tw + 6 : o.lx - 6;
         L.classList.toggle('r', o.side < 0); L.style.transform = `translate(${o.lx.toFixed(1)}px,${(o.ly - 11).toFixed(1)}px)`;
         const dx = xe - o.x, dy = o.ly - o.y, d = Math.hypot(dx, dy) || 1;
-        o.P.line.setAttribute('points', `${(o.x + dx / d * 7.5).toFixed(1)},${(o.y + dy / d * 7.5).toFixed(1)} ${xe.toFixed(1)},${o.ly.toFixed(1)} ${xt.toFixed(1)},${o.ly.toFixed(1)}`);
+        o.P.line.setAttribute('points', `${(o.x + dx / d * 4).toFixed(1)},${(o.y + dy / d * 4).toFixed(1)} ${xe.toFixed(1)},${o.ly.toFixed(1)} ${xt.toFixed(1)},${o.ly.toFixed(1)}`);
       }
       for (const P of PINS) { const s = P.short ? '0' : '1'; if (P.lab.style.opacity !== s) { P.lab.style.opacity = s; P.lab.style.pointerEvents = P.short ? 'none' : 'auto'; } if (P.short) P.line.setAttribute('points', ''); }
       window.__oogLab = { O, cv: [rr.left, rr.top, rr.width, rr.height], ui: U.map(q => [q.left, q.top, q.right, q.bottom].map(Math.round)) };
