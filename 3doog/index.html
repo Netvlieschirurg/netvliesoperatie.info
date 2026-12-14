@@ -3049,40 +3049,56 @@ for (const [id, re, on0] of [['toggle-vessels', /^(vortex_|ciliary_[av]_)/, fals
       { c: ['none'], nl: ['Hoornvlies', 'cornea'], en: ['Cornea', 'cornea'], p: () => onCornea(140, 3.6) },
       { c: ['none'], nl: ['Regenboogvlies', 'iris'], en: ['Iris', 'iris'], p: () => V(4.7 * Math.cos(235 * deg), 4.7 * Math.sin(235 * deg), iz + .05) },
       { c: ['none'], nl: ['Ooglens', 'lens cristallina'], en: ['Lens', 'lens cristallina'], p: () => V(LR * .62 * Math.cos(40 * deg), LR * .62 * Math.sin(40 * deg), LZ) },
-      { c: ['none'], nl: ['Glasvocht', 'corpus vitreum'], en: ['Vitreous body', 'corpus vitreum'], p: () => V(5.2, 1.2, 2.6) },
+      { c: ['none'], nl: ['Glasvocht', 'corpus vitreum'], en: ['Vitreous body', 'corpus vitreum', 'Vitreous'], p: () => V(5.2, 1.2, 2.6) },
       { c: ['none'], nl: ['Straalvormig lichaam', 'corpus ciliare'], en: ['Ciliary body', 'corpus ciliare'], p: () => dirP(41, 97, 10.2) },
       { c: ['none'], nl: ['Netvlies', 'retina'], en: ['Retina', 'retina'], p: () => dirP(130, 120, RR - .08) },
       { c: ['none', 'rrd'], nl: ['Gele vlek', 'macula lutea'], en: ['Macula', 'macula lutea'], p: () => md.clone().multiplyScalar(RR - .08) },
-      { c: ['none', 'rrd'], nl: ['Oogzenuwpapil', 'papilla nervi optici'], en: ['Optic disc', 'papilla nervi optici'], p: () => nd.clone().multiplyScalar(RR - .08) },
+      { c: ['none', 'rrd'], nl: ['Oogzenuwpapil', 'papilla nervi optici', 'Papil'], en: ['Optic disc', 'papilla nervi optici'], p: () => nd.clone().multiplyScalar(RR - .08) },
       { c: ['none'], nl: ['Harde oogrok', 'sclera'], en: ['Sclera', 'sclera'], p: () => dirP(62, 335, RS + .06) },
       { c: ['none'], nl: ['Oogzenuw', 'nervus opticus'], en: ['Optic nerve', 'nervus opticus'], p: () => nerveC.clone() },
       { c: ['rrd'], nl: ['Netvliesscheur', 'hier komt het vocht onder het netvlies'], en: ['Retinal tear', 'where fluid passes under the retina'], p: () => { const P = rrdParts(); if (!P || !P.flap) return null; const g = P.flap.geometry; g.computeBoundingSphere(); return toEye(P.flap, g.boundingSphere.center.clone()); } },
       { c: ['rrd'], nl: ['Losgelaten netvlies', 'met vocht tussen netvlies en pigmentepitheel'], en: ['Detached retina', 'fluid between retina and pigment epithelium'], p: () => pk && pk.s.clone() },
     ];
+    // callouts in the site's style: a see-through ring at the structure, a thin line out of the eye to its name.
+    // The names stand in a column left and right of the eye (as in an atlas), never over the eye, the menu or the text;
+    // where there is no room (phones, close zoom) only the ring shows and a tap or hover gives the name.
     const layer = document.createElement('div');
     layer.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:7';
-    document.body.appendChild(layer);
+    const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('style', 'position:absolute;inset:0;width:100%;height:100%;overflow:visible');
+    layer.appendChild(svg); document.body.appendChild(layer);
     const css = document.createElement('style');
-    css.textContent = `.oog-pin{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;pointer-events:auto;cursor:help;border:0;background:none;padding:9px;margin:-15.5px 0 0 -15.5px;font:600 12px/1 'IBM Plex Sans',system-ui,sans-serif;color:#1a1a1a;transition:opacity .2s;will-change:transform}
-      .oog-pin i{display:block;box-sizing:border-box;width:13px;height:13px;border-radius:50%;border:1.5px solid rgba(168,120,0,.9);background:rgba(255,255,255,.08);box-shadow:0 0 0 1px rgba(255,255,255,.6),0 0 3px rgba(0,0,0,.25);flex:none;transition:background .15s,border-color .15s}
-      .oog-pin span{display:none}
-      .oog-pin.flip{flex-direction:row-reverse}
-      .oog-pin.dot span{display:none}
-      .oog-pin:hover i,.oog-pin:focus-visible i{background:rgba(168,120,0,.35);border-color:#a87800}
-      `;
+    css.textContent = `.oog-ring{position:absolute;left:0;top:0;width:31px;height:31px;margin:-15.5px 0 0 -15.5px;padding:0;border:0;background:none;display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:help;will-change:transform}
+      .oog-ring i{display:block;box-sizing:border-box;width:13px;height:13px;border-radius:50%;border:1.5px solid rgba(168,120,0,.9);background:rgba(255,255,255,.08);box-shadow:0 0 0 1px rgba(255,255,255,.6),0 0 3px rgba(0,0,0,.25);transition:background .15s,border-color .15s}
+      .oog-ring:hover i,.oog-ring:focus-visible i,.oog-ring.hot i{background:rgba(168,120,0,.35);border-color:#a87800}
+      .oog-ring:focus{outline:none}
+      .oog-lab{position:absolute;left:0;top:0;padding:4px 0;font:400 13.5px/14px 'IBM Plex Sans',system-ui,sans-serif;color:#1a1a1a;white-space:nowrap;pointer-events:auto;cursor:help;will-change:transform;transition:color .15s}
+      .oog-lab small{position:absolute;top:100%;left:0;margin-top:-1px;font-size:11.5px;letter-spacing:.05em;color:#a87800;opacity:0;transition:opacity .15s}
+      .oog-lab.r small{left:auto;right:0}
+      .oog-lab.hot{color:#a87800}.oog-lab.hot small{opacity:1}
+      .oog-line{fill:none;stroke:#1a1a1a;stroke-width:1;stroke-opacity:.5;transition:stroke .15s,stroke-opacity .15s}
+      .oog-line.hot{stroke:#a87800;stroke-opacity:1}`;
     document.head.appendChild(css);
     for (const P of PINS) {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'oog-pin'; b.innerHTML = '<i></i><span></span>'; b.style.opacity = '0';
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'oog-ring'; b.innerHTML = '<i></i>'; b.style.opacity = '0';
+      const lab = document.createElement('span'); lab.className = 'oog-lab'; lab.setAttribute('aria-hidden', 'true'); lab.style.opacity = '0';
+      const line = document.createElementNS(NS, 'polyline'); line.setAttribute('class', 'oog-line');
       const show = () => { const L = P[isEN() ? 'en' : 'nl'], r = b.getBoundingClientRect(); tip.dataset.src = L[0];
         tip.innerHTML = '<div style="font-family:Newsreader,Georgia,serif;font-size:19px;line-height:1.15">' + L[0] + '</div><div style="font-size:12px;letter-spacing:.06em;color:#a87800;margin-top:2px">' + L[1] + '</div>';
         tip.style.display = 'block'; tip.style.left = Math.min(r.left + 8, innerWidth - tip.offsetWidth - 8) + 'px'; tip.style.top = Math.min(r.bottom + 6, innerHeight - tip.offsetHeight - 8) + 'px'; };
-      b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') show(); });
-      b.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') tip.style.display = 'none'; });
-      b.addEventListener('click', show); b.addEventListener('focus', show); b.addEventListener('blur', () => { if (tip.dataset.src === P.nl[0] || tip.dataset.src === P.en[0]) tip.style.display = 'none'; });
-      layer.appendChild(b); P.el = b;
+      const hot = on => { b.classList.toggle('hot', on); lab.classList.toggle('hot', on); line.classList.toggle('hot', on); };
+      for (const el of [b, lab]) {
+        el.addEventListener('pointerenter', e => { hot(true); if (e.pointerType === 'mouse' && P.short) show(); });
+        el.addEventListener('pointerleave', e => { hot(false); if (e.pointerType === 'mouse') tip.style.display = 'none'; });
+        el.addEventListener('click', () => { if (P.short) show(); else { hot(true); setTimeout(() => hot(false), 2500); } });
+      }
+      b.addEventListener('focus', () => { hot(true); if (P.short) show(); }); b.addEventListener('blur', () => { hot(false); if (tip.dataset.src === P.nl[0] || tip.dataset.src === P.en[0]) tip.style.display = 'none'; });
+      layer.appendChild(b); layer.appendChild(lab); svg.appendChild(line); P.el = b; P.lab = lab; P.line = line; P.short = true; P.on = false;
     }
-    const setText = () => PINS.forEach(P => { const L = P[isEN() ? 'en' : 'nl']; P.el.querySelector('span').textContent = L[0]; P.el.setAttribute('aria-label', L[0] + ', ' + L[1]); });
-    setText(); document.addEventListener('oog-lang', () => { setText(); stage.kick(300); });
+    const measure = () => PINS.forEach(P => { const L = P[isEN() ? 'en' : 'nl'], t = P.lab.firstChild; P.tw = [P.lab.offsetWidth]; if (L.length > 2 && L[2]) { t.nodeValue = L[2]; P.tw.push(P.lab.offsetWidth); t.nodeValue = L[0]; } P.shown = 0; });
+    const setText = () => { PINS.forEach(P => { const L = P[isEN() ? 'en' : 'nl']; P.lab.innerHTML = L[0] + '<small>' + L[1] + '</small>'; P.el.setAttribute('aria-label', L[0] + ', ' + L[1]); }); measure(); };
+    setText(); document.fonts && document.fonts.ready.then(() => { measure(); stage.kick(300); });
+    document.addEventListener('oog-lang', () => { setText(); stage.kick(300); });
     let on = true;
     const lb = document.getElementById('toggle-labels');
     lb && lb.addEventListener('click', () => { on = !on; lb.setAttribute('aria-pressed', on); lb.style.color = on ? '#1a1a1a' : '#a09c92'; update(); });
@@ -3098,26 +3114,59 @@ for (const [id, re, on0] of [['toggle-vessels', /^(vortex_|ciliary_[av]_)/, fals
       if (t2 < L - .05 && !inWin(C.clone().addScaledVector(d, t2))) return false;
       return true; };
     const cv = stage.shadowRoot.querySelector('canvas'), w = new THREE.Vector3();
-    const ui = () => [document.getElementById('conditions'), document.querySelector('.switches')].filter(el => el && el.offsetParent).map(el => el.getBoundingClientRect());
-    let n = 0;
+    const ui = () => [document.getElementById('conditions'), document.querySelector('.switches') || (document.querySelector('button[data-lang]') && document.querySelector('button[data-lang]').parentElement.parentElement), document.querySelector('.label p'),
+        ...stage.shadowRoot.querySelectorAll('.note, .wm, .perf')]
+      .filter(el => el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden').map(el => el.getBoundingClientRect()).filter(q => q.width > 0 && q.height > 0);
+    let n = 0, rr = null;
+    const toPx = v => [rr.left + (v.x + 1) / 2 * rr.width, rr.top + (1 - v.y) / 2 * rr.height];
+    const px = p => toPx(w.copy(eye.localToWorld(p.clone())).project(stage._camera));
+    // the eye's outline on screen: the globe's rim as the camera sees it, plus the cornea
+    const outline = C => {
+      const d = C.length(), Rr = RS + .1; if (d <= Rr * 1.05) return null;
+      const nC = C.clone().divideScalar(d), c0 = nC.clone().multiplyScalar(Rr * Rr / d), rho = Rr * Math.sqrt(1 - Rr * Rr / (d * d));
+      const u = new THREE.Vector3(0, 0, 1).cross(nC); if (u.lengthSq() < 1e-6) u.set(1, 0, 0).cross(nC); u.normalize(); const v = nC.clone().cross(u);
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; const add = ([x, y]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); };
+      for (let k = 0; k < 48; k++) { const a = k / 48 * 2 * Math.PI; add(px(c0.clone().addScaledVector(u, rho * Math.cos(a)).addScaledVector(v, rho * Math.sin(a)))); }
+      add(px(onCornea(0, 0))); for (let a = 0; a < 360; a += 30) { add(px(onCornea(a, 3))); add(px(onCornea(a, 5.8))); }
+      return { x0, x1, y0, y1 }; };
     const update = () => {
-      const id = cond(), r = cv.getBoundingClientRect(), cam = stage._camera, C = eye.worldToLocal(cam.position.clone()), U = ui();
+      const id = cond(), cam = stage._camera, C = eye.worldToLocal(cam.position.clone()), U = ui(); rr = cv.getBoundingClientRect();
       if (id === 'rrd' && (n++ % 6 === 0 || !pk)) pk = peak();
-      const placed = [];
+      const items = [];
       for (const P of PINS) {
-        let vis = on && P.c.includes(id), p = vis && P.p();
+        let vis = on && P.c.includes(id), p = vis && P.p(), x = 0, y = 0;
         if (p && !seen(C, p)) vis = false;
-        if (vis && p) { w.copy(eye.localToWorld(p)).project(cam); if (w.z > 1 || Math.abs(w.x) > 1.02 || Math.abs(w.y) > 1.02) vis = false;
-          else { const x = r.left + (w.x + 1) / 2 * r.width, y = r.top + (1 - w.y) / 2 * r.height;
-            // name to the right of the dot; to the left if that runs under the menu or into another name; only the dot if neither fits
-            P.el.classList.remove('flip', 'dot'); const cw = P.el.querySelector('span').offsetWidth + 24 || 120;
-            const box = f => f ? [x - cw, y - 13, x + 12, y + 13] : [x - 12, y - 13, x + cw, y + 13];
-            const hit = b => U.some(q => b[2] > q.left && b[0] < q.right && b[3] > q.top && b[1] < q.bottom) || placed.some(q => b[2] > q[0] && b[0] < q[2] && b[3] > q[1] && b[1] < q[3]);
-            let b = box(false); if (hit(b)) { b = box(true); if (hit(b)) { P.el.classList.add('dot'); b = [x - 12, y - 12, x + 12, y + 12]; if (hit(b)) vis = false; } else P.el.classList.add('flip'); }
-            if (vis) { placed.push(b); P.el.style.transform = `translate(${(P.el.classList.contains('flip') ? x - P.el.offsetWidth + 31 : x).toFixed(1)}px,${y.toFixed(1)}px)`; } } }
-        else vis = false;
+        if (vis && p) { w.copy(eye.localToWorld(p.clone())).project(cam); if (w.z > 1 || Math.abs(w.x) > 1.02 || Math.abs(w.y) > 1.02) vis = false; else [x, y] = toPx(w); } else vis = false;
+        if (vis && U.some(q => x > q.left - 8 && x < q.right + 8 && y > q.top - 8 && y < q.bottom + 8)) vis = false;   /* not under the menu or the text */
         P.el.style.opacity = vis ? '1' : '0'; P.el.style.pointerEvents = vis ? 'auto' : 'none'; P.el.tabIndex = vis ? 0 : -1;
+        if (vis) { P.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; items.push({ P, x, y }); }
+        P.short = true;
       }
+      const O = rr.width >= 700 && items.length ? outline(C) : null;
+      if (O) {
+        const cx = (O.x0 + O.x1) / 2, gap = 26, colL = O.x0 - gap, colR = O.x1 + gap;
+        const free = (a, t, b2, bot) => a >= rr.left + 8 && b2 <= rr.right - 8 && t >= rr.top + 6 && bot <= rr.bottom - 6 && !U.some(q => b2 > q.left - 10 && a < q.right + 10 && bot > q.top - 6 && t < q.bottom + 6);
+        for (const side of [-1, 1]) {
+          let prev = -Infinity;
+          for (const o of items.filter(o => (o.x < cx ? -1 : 1) === side).sort((a, b) => a.y - b.y)) {
+            const lo = Math.max(prev + 24, o.y - 70), hi = o.y + 90; let best = null, tw = 0, lx = 0, j = 0;
+            for (; j < (o.P.tw || [80]).length && best === null; j++) {   /* the full name, else its short form (Papil) */
+              tw = o.P.tw[j] || 80; lx = side < 0 ? colL - tw : colR;
+              for (let k = 0; k <= 40 && best === null; k++) { const yy = o.y + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 4; if (yy < lo || yy > hi) continue; if (free(lx, yy - 11, lx + tw, yy + 11)) best = yy; } }
+            if (best === null) continue;
+            o.lx = lx; o.ly = best; o.tw = tw; o.side = side; o.P.short = false; prev = best;
+            if (o.P.shown !== j - 1) { o.P.shown = j - 1; const L = o.P[isEN() ? 'en' : 'nl']; o.P.lab.firstChild.nodeValue = L[o.P.shown ? 2 : 0]; }
+          }
+        }
+      }
+      for (const o of items) if (!o.P.short) {
+        const L = o.P.lab, xe = o.side < 0 ? o.lx + o.tw + 14 : o.lx - 14, xt = o.side < 0 ? o.lx + o.tw + 6 : o.lx - 6;
+        L.classList.toggle('r', o.side < 0); L.style.transform = `translate(${o.lx.toFixed(1)}px,${(o.ly - 11).toFixed(1)}px)`;
+        const dx = xe - o.x, dy = o.ly - o.y, d = Math.hypot(dx, dy) || 1;
+        o.P.line.setAttribute('points', `${(o.x + dx / d * 7.5).toFixed(1)},${(o.y + dy / d * 7.5).toFixed(1)} ${xe.toFixed(1)},${o.ly.toFixed(1)} ${xt.toFixed(1)},${o.ly.toFixed(1)}`);
+      }
+      for (const P of PINS) { const s = P.short ? '0' : '1'; if (P.lab.style.opacity !== s) { P.lab.style.opacity = s; P.lab.style.pointerEvents = P.short ? 'none' : 'auto'; } if (P.short) P.line.setAttribute('points', ''); }
+      window.__oogLab = { O, cv: [rr.left, rr.top, rr.width, rr.height], ui: U.map(q => [q.left, q.top, q.right, q.bottom].map(Math.round)) };
     };
     stage.onrender = update;
     document.querySelectorAll('#conditions button[data-cond]').forEach(b => b.addEventListener('click', () => { pk = null; }));
