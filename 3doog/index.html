@@ -257,14 +257,14 @@
       R.render(scene, cam); stage._rendered = true; if (stage.onrender) stage.onrender();
       if (!window.__oogReady) warm = now + 1500;               // judge only once the model is fully built
       if (now > warm) {
-        dts.push(dt); acc += dt;
+        if (dt < 200) { dts.push(dt); acc += dt; }   // licht: haperen door een verborgen of afgeknepen pagina telt niet
         if (dts.length >= 40 || (acc > 2000 && dts.length >= 3)) {   // judge every 40 frames, or every ~2 s on a very slow computer
           const med = dts.sort((a, b) => a - b)[dts.length >> 1]; dts.length = 0; acc = 0;
           if (prevMed) {   // first judgement after a step down: no real gain (e.g. a 30 fps power-saving mode) → undo it and stop adapting
             const gain = med < prevMed * .9; prevMed = 0;
             if (!gain && undo) { undo(); apply(); locked = true; }
             undo = null;
-          } else if (!locked && med > 25) {
+          } else if (!locked && med > 30) {
             if (mode === 'high' && !chosen) { prevMed = med; undo = () => { mode = 'high'; }; mode = 'low'; step = 0; apply(); warm = now + 1000; }
             else if (mode === 'low' && step < LOW.length - 1) { prevMed = med; undo = () => { step--; }; step++; apply(); warm = now + 1000; }
           }
@@ -3063,13 +3063,13 @@ for (const [id, re, on0] of [['toggle-vessels', /^(vortex_|ciliary_[av]_)/, fals
     layer.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:7';
     document.body.appendChild(layer);
     const css = document.createElement('style');
-    css.textContent = `.oog-pin{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;pointer-events:auto;cursor:help;border:0;background:none;padding:10px;margin:-13.5px 0 0 -13.5px;font:600 12px/1 'IBM Plex Sans',system-ui,sans-serif;color:#1a1a1a;transition:opacity .2s;will-change:transform}
-      .oog-pin i{display:block;width:7px;height:7px;border-radius:50%;background:rgba(168,120,0,.35);box-shadow:0 0 0 1px rgba(255,255,255,.55);flex:none;transition:background .15s,box-shadow .15s}
-      .oog-pin span{background:rgba(255,255,255,.92);border:1px solid #1a1a1a;padding:4px 7px;white-space:nowrap;letter-spacing:.02em}
+    css.textContent = `.oog-pin{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;pointer-events:auto;cursor:help;border:0;background:none;padding:9px;margin:-15.5px 0 0 -15.5px;font:600 12px/1 'IBM Plex Sans',system-ui,sans-serif;color:#1a1a1a;transition:opacity .2s;will-change:transform}
+      .oog-pin i{display:block;box-sizing:border-box;width:13px;height:13px;border-radius:50%;border:1.5px solid rgba(168,120,0,.9);background:rgba(255,255,255,.08);box-shadow:0 0 0 1px rgba(255,255,255,.6),0 0 3px rgba(0,0,0,.25);flex:none;transition:background .15s,border-color .15s}
+      .oog-pin span{display:none}
       .oog-pin.flip{flex-direction:row-reverse}
       .oog-pin.dot span{display:none}
-      .oog-pin:hover i,.oog-pin:focus-visible i{background:#a87800;box-shadow:0 0 0 1.5px #fff}
-      @media (max-width:700px){.oog-pin span{display:none}}`;
+      .oog-pin:hover i,.oog-pin:focus-visible i{background:rgba(168,120,0,.35);border-color:#a87800}
+      `;
     document.head.appendChild(css);
     for (const P of PINS) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'oog-pin'; b.innerHTML = '<i></i><span></span>'; b.style.opacity = '0';
@@ -3114,7 +3114,7 @@ for (const [id, re, on0] of [['toggle-vessels', /^(vortex_|ciliary_[av]_)/, fals
             const box = f => f ? [x - cw, y - 13, x + 12, y + 13] : [x - 12, y - 13, x + cw, y + 13];
             const hit = b => U.some(q => b[2] > q.left && b[0] < q.right && b[3] > q.top && b[1] < q.bottom) || placed.some(q => b[2] > q[0] && b[0] < q[2] && b[3] > q[1] && b[1] < q[3]);
             let b = box(false); if (hit(b)) { b = box(true); if (hit(b)) { P.el.classList.add('dot'); b = [x - 12, y - 12, x + 12, y + 12]; if (hit(b)) vis = false; } else P.el.classList.add('flip'); }
-            if (vis) { placed.push(b); P.el.style.transform = `translate(${(P.el.classList.contains('flip') ? x - P.el.offsetWidth + 27 : x).toFixed(1)}px,${y.toFixed(1)}px)`; } } }
+            if (vis) { placed.push(b); P.el.style.transform = `translate(${(P.el.classList.contains('flip') ? x - P.el.offsetWidth + 31 : x).toFixed(1)}px,${y.toFixed(1)}px)`; } } }
         else vis = false;
         P.el.style.opacity = vis ? '1' : '0'; P.el.style.pointerEvents = vis ? 'auto' : 'none'; P.el.tabIndex = vis ? 0 : -1;
       }
