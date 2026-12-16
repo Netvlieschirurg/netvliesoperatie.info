@@ -148,8 +148,8 @@
     <button type="button" data-cond="vitrectomy" data-nl="Vitrectomie: trocars" data-en="Vitrectomy: trocars" aria-pressed="false" style="display:block;width:100%;text-align:left;font:400 13px/1.25 'IBM Plex Sans',system-ui,sans-serif;padding:6px 10px;border:0;border-top:1px solid #d4d1c6;border-radius:0;cursor:pointer;background:transparent;color:#1a1a1a;transition:color .15s">Vitrectomie: trocars</button>
     <button type="button" data-cond="vitrector" data-nl="Vitrectomie: glasvocht knippen" data-en="Vitrectomy: cutting the vitreous" aria-pressed="false" style="display:block;width:100%;text-align:left;font:400 13px/1.25 'IBM Plex Sans',system-ui,sans-serif;padding:6px 10px;border:0;border-top:1px solid #d4d1c6;border-radius:0;cursor:pointer;background:transparent;color:#1a1a1a;transition:color .15s">Vitrectomie: glasvocht knippen</button>
     <div class="cond-head disp-head" data-nl="Weergave" data-en="Display">Weergave</div>
-    <button type="button" id="toggle-labels" data-nl="Labels" data-en="Labels" aria-pressed="true" style="display:block;width:100%;text-align:left;font:400 13px/1.25 'IBM Plex Sans',system-ui,sans-serif;padding:6px 10px;border:0;border-top:1px solid #d4d1c6;border-radius:0;cursor:pointer;background:transparent;color:#1a1a1a;transition:color .15s">Labels</button>
     <button type="button" id="toggle-muscles" data-nl="Oogspieren" data-en="Eye muscles" aria-pressed="false" style="display:block;width:100%;text-align:left;font:400 13px/1.25 'IBM Plex Sans',system-ui,sans-serif;padding:6px 10px;border:0;border-top:1px solid #d4d1c6;border-radius:0;cursor:pointer;background:transparent;color:#1a1a1a;transition:color .15s">Oogspieren</button>
+    <button type="button" id="toggle-labels" data-nl="Labels" data-en="Labels" aria-pressed="false" style="display:block;width:100%;text-align:left;font:400 13px/1.25 'IBM Plex Sans',system-ui,sans-serif;padding:6px 10px;border:0;border-top:1px solid #d4d1c6;border-radius:0;cursor:pointer;background:transparent;color:#a09c92;transition:color .15s">Labels</button>
     <button type="button" id="toggle-vessels" data-nl="Bloedvaten" data-en="Blood vessels" aria-pressed="false" style="display:block;width:100%;text-align:left;font:400 13px/1.25 'IBM Plex Sans',system-ui,sans-serif;padding:6px 10px;border:0;border-top:1px solid #d4d1c6;border-radius:0;cursor:pointer;background:transparent;color:#1a1a1a;transition:color .15s">Bloedvaten</button>
   </nav>
   <div class="switches">
@@ -3117,13 +3117,18 @@ for (const [id, re, on0] of [['toggle-vessels', /^(vortex_|ciliary_[av]_)/, fals
       .oog-lab small{position:absolute;top:100%;left:0;margin-top:-1px;font-size:11.5px;line-height:13px;letter-spacing:.05em;color:#a87800;white-space:nowrap;text-wrap-style:balance;opacity:0;transition:opacity .15s}
       .oog-lab.r small{left:auto;right:0;text-align:right}
       .oog-lab.hot{color:#a87800}.oog-lab.hot small{opacity:1}
-      .oog-line{fill:none;stroke:#1a1a1a;stroke-width:1;stroke-opacity:.6;transition:stroke .15s,stroke-opacity .15s}
-      .oog-line.hot{stroke:#a87800;stroke-opacity:1}`;
+      .oog-arr .h line{stroke:#fff;stroke-width:3;opacity:.55}
+      .oog-arr .h polygon{fill:#fff;stroke:#fff;stroke-width:2.5;stroke-linejoin:round;opacity:.55}
+      .oog-arr .k line{stroke:#1a1a1a;stroke-width:1;opacity:.85;transition:stroke .15s}
+      .oog-arr .k polygon{fill:#1a1a1a;opacity:.85;transition:fill .15s}
+      .oog-arr.hot .k line{stroke:#a87800;opacity:1}.oog-arr.hot .k polygon{fill:#a87800;opacity:1}
+      .oog-ring.lab i{opacity:0}`;
     document.head.appendChild(css);
     for (const P of PINS) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'oog-ring'; b.innerHTML = '<i></i>'; b.style.opacity = '0';
       const lab = document.createElement('span'); lab.className = 'oog-lab'; lab.setAttribute('aria-hidden', 'true'); lab.style.opacity = '0';
-      const line = document.createElementNS(NS, 'polyline'); line.setAttribute('class', 'oog-line');
+      const line = document.createElementNS(NS, 'g'); line.setAttribute('class', 'oog-arr'); line.style.display = 'none';
+      for (const c of ['h', 'k']) { const g = document.createElementNS(NS, 'g'); g.setAttribute('class', c); g.appendChild(document.createElementNS(NS, 'line')); g.appendChild(document.createElementNS(NS, 'polygon')); line.appendChild(g); }   /* halo, ink */
       const show = () => { const L = P[isEN() ? 'en' : 'nl'], r = b.getBoundingClientRect(); tip.dataset.src = L[0];
         tip.innerHTML = '<div style="font-family:Newsreader,Georgia,serif;font-size:19px;line-height:1.15">' + L[0] + '</div><div style="font-size:12px;letter-spacing:.06em;color:#a87800;margin-top:2px">' + L[1] + '</div>';
         tip.style.display = 'block'; tip.style.left = Math.min(r.left + 8, innerWidth - tip.offsetWidth - 8) + 'px'; tip.style.top = Math.min(r.bottom + 6, innerHeight - tip.offsetHeight - 8) + 'px'; };
@@ -3140,7 +3145,7 @@ for (const [id, re, on0] of [['toggle-vessels', /^(vortex_|ciliary_[av]_)/, fals
     const setText = () => { PINS.forEach(P => { const L = P[isEN() ? 'en' : 'nl']; P.lab.innerHTML = L[0] + '<small>' + L[1] + '</small>'; P.el.setAttribute('aria-label', L[0] + ', ' + L[1]); }); measure(); };
     setText(); document.fonts && document.fonts.ready.then(() => { measure(); stage.kick(300); });
     document.addEventListener('oog-lang', () => { setText(); stage.kick(300); });
-    let on = true;
+    let on = false;   /* labels off at the start (Koen, Dec 2026) */
     const lb = document.getElementById('toggle-labels');
     lb && lb.addEventListener('click', () => { on = !on; lb.setAttribute('aria-pressed', on); lb.style.color = on ? '#1a1a1a' : '#a09c92'; update(); });
     const cond = () => { const b = document.querySelector('#conditions button[data-cond][aria-pressed="true"]'); return b ? b.dataset.cond : 'none'; };
@@ -3166,10 +3171,10 @@ for (const [id, re, on0] of [['toggle-vessels', /^(vortex_|ciliary_[av]_)/, fals
       const d = C.length(), Rr = RS + .1; if (d <= Rr * 1.05) return null;
       const nC = C.clone().divideScalar(d), c0 = nC.clone().multiplyScalar(Rr * Rr / d), rho = Rr * Math.sqrt(1 - Rr * Rr / (d * d));
       const u = new THREE.Vector3(0, 0, 1).cross(nC); if (u.lengthSq() < 1e-6) u.set(1, 0, 0).cross(nC); u.normalize(); const v = nC.clone().cross(u);
-      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; const add = ([x, y]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); };
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; const pts = [], add = ([x, y]) => { pts.push([x, y]); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); };
       for (let k = 0; k < 48; k++) { const a = k / 48 * 2 * Math.PI; add(px(c0.clone().addScaledVector(u, rho * Math.cos(a)).addScaledVector(v, rho * Math.sin(a)))); }
       add(px(onCornea(0, 0))); for (let a = 0; a < 360; a += 30) { add(px(onCornea(a, 3))); add(px(onCornea(a, 5.8))); }
-      return { x0, x1, y0, y1 }; };
+      return { x0, x1, y0, y1, pts }; };
     const camP = new THREE.Vector3(1e9, 0, 0), camQ = new THREE.Quaternion(), camF = [0, 0, 0]; let lastMove = 0, stillT = 0, camT = 0;
     const update = () => {
       const id = cond(), cam = stage._camera, C = eye.worldToLocal(cam.position.clone()), U = ui(); rr = cv.getBoundingClientRect();
@@ -3195,40 +3200,48 @@ for (const [id, re, on0] of [['toggle-vessels', /^(vortex_|ciliary_[av]_)/, fals
       }
       const O = rr.width >= 700 && items.length ? outline(C) : null;
       if (O) {
-        const cx = (O.x0 + O.x1) / 2, gap = 26, colL = O.x0 - gap, colR = O.x1 + gap;
+        // as in the figure "Hoe het oog werkt" on the site: names on evenly spaced rows shared by both sides, every line
+        // starting at the same distance from the eye's outline and running straight to its structure, ending in an arrowhead
+        const W = O.x1 - O.x0, H = O.y1 - O.y0, cx = (O.x0 + O.x1) / 2, cy = (O.y0 + O.y1) / 2;
+        const GAP = Math.min(34, Math.max(14, .066 * W)), SP = Math.min(64, Math.max(30, .156 * H)), TXT = 3;
+        const hull = (() => { const p = O.pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
+          for (const q of p) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+          for (const q of p.slice().reverse()) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+          return lo.slice(0, -1).concat(up.slice(0, -1)); })();
+        const edge = (side, y) => { let e = side < 0 ? Infinity : -Infinity;   // left or right edge of the outline at height y
+          for (let i = 0; i < hull.length; i++) { const p = hull[i], q = hull[(i + 1) % hull.length]; if ((p[1] - y) * (q[1] - y) > 0 || p[1] === q[1]) continue;
+            const x = p[0] + (y - p[1]) / (q[1] - p[1]) * (q[0] - p[0]); e = side < 0 ? Math.min(e, x) : Math.max(e, x); }
+          return isFinite(e) ? e : (side < 0 ? O.x0 : O.x1); };
         const free = (a, t, b2, bot) => a >= rr.left + 8 && b2 <= rr.right - 8 && t >= rr.top + 6 && bot <= rr.bottom - 6 && !U.some(q => b2 > q.left - 10 && a < q.right + 10 && bot > q.top - 6 && t < q.bottom + 6);
-        const G = 44;   // name + its Latin subtitle (shown on hover) + a little air: the next name never sits under a subtitle
+        const K = Math.ceil(H / 2 / SP) + 1, rows = []; for (let k = -K; k <= K; k++) rows.push(cy + k * SP);
         for (const side of [-1, 1]) {
-          const list = items.filter(o => (o.x < cx ? -1 : 1) === side).sort((a, b) => a.y - b.y);
-          // first spread the names evenly around their structures (a close group is centred on the group, not pushed down)
-          const cl = [];
-          for (const o of list) { cl.push({ a: [o], top: o.y });
-            while (cl.length > 1) { const b = cl[cl.length - 1], a = cl[cl.length - 2]; if (a.top + a.a.length * G <= b.top) break;
-              const m = a.a.concat(b.a), mean = m.reduce((t, q) => t + q.y, 0) / m.length; cl.splice(-2, 2, { a: m, top: mean - (m.length - 1) * G / 2 }); } }
-          cl.forEach(c => c.a.forEach((o, i) => { o.want = c.top + i * G; }));
-          let prev = -Infinity;
-          for (const o of list) {
-            const lo = Math.max(prev + G, o.want - 90), hi = o.want + 110, sw = o.P.sw || 90; let best = null, tw = 0, lx = 0, j = 0, lines = 1, bw = 0;
-            for (; j < (o.P.tw || [80]).length && best === null; j++) {   /* the full name, else its short form (Papil) */
-              tw = o.P.tw[j] || 80; lx = side < 0 ? colL - tw : colR;
-              for (let k = 0; k <= 56 && best === null; k++) { const yy = Math.max(lo, o.want) + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 4; if (yy < lo || yy > hi) continue;
-                for (lines = 1; lines <= 2; lines++) {   /* the subtitle must fit too: on one line, else on two */
-                  bw = Math.max(tw, lines === 1 ? sw : Math.ceil(sw * .68) + 2); const bx = side < 0 ? colL - bw : colR;
-                  if (free(bx, yy - 11, bx + bw, yy + 27 + (lines - 1) * 13)) { best = yy; break; } } } }
-            if (best === null) continue;
-            o.lx = lx; o.ly = best; o.tw = tw; o.side = side; o.P.short = false; prev = best + (lines - 1) * 13;
-            if (o.P.lines !== lines) { o.P.lines = lines; const sm = o.P.lab.querySelector('small'); sm.style.whiteSpace = lines > 1 ? 'normal' : ''; sm.style.width = lines > 1 ? (Math.ceil(sw * .68) + 2) + 'px' : ''; }
-            if (o.P.shown !== j - 1) { o.P.shown = j - 1; const L = o.P[isEN() ? 'en' : 'nl']; o.P.lab.firstChild.nodeValue = L[o.P.shown ? 2 : 0]; }
-          }
+          const list = items.filter(o => (o.x < cx ? -1 : 1) === side).sort((a, b) => a.y - b.y), m = rows.length;
+          // where each name fits on each row: the full name, else its short form (Papil); the subtitle on one line, else two
+          const fit = list.map(o => rows.map(y => { const x0 = edge(side, y) + side * GAP, sw = o.P.sw || 90;
+            for (let j = 0; j < (o.P.tw || [80]).length; j++) { const tw = o.P.tw[j] || 80;
+              for (let lines = 1; lines <= 2; lines++) { const bw = Math.max(tw, lines === 1 ? sw : Math.ceil(sw * .68) + 2), bx = side < 0 ? x0 - TXT - bw : x0 + TXT;
+                if (free(bx, y - 11, bx + bw, y + 27 + (lines - 1) * 13)) return { x0, lx: side < 0 ? x0 - TXT - tw : x0 + TXT, tw, j, lines }; } }
+            return null; }));
+          // rows in the order of the structures, each name as close to the height of its structure as possible; a name that fits nowhere is left out
+          const memo = new Map(), SKIP = 1e5;
+          const best = (i, r) => { if (i === list.length) return [0, []]; const key = i * 1000 + r; if (memo.has(key)) return memo.get(key);
+            const t0 = best(i + 1, r); let res = [t0[0] + SKIP, [null].concat(t0[1])];
+            for (let k = r; k < m; k++) if (fit[i][k]) { const t = best(i + 1, k + 1), c = Math.abs(rows[k] - list[i].y) + t[0]; if (c < res[0]) res = [c, [k].concat(t[1])]; }
+            memo.set(key, res); return res; };
+          best(0, 0)[1].forEach((k, i) => { if (k === null) return; const o = list[i], f = fit[i][k], sw = o.P.sw || 90;
+            o.lx = f.lx; o.ly = rows[k]; o.tw = f.tw; o.x0 = f.x0; o.side = side; o.P.short = false;
+            if (o.P.lines !== f.lines) { o.P.lines = f.lines; const sm = o.P.lab.querySelector('small'); sm.style.whiteSpace = f.lines > 1 ? 'normal' : ''; sm.style.width = f.lines > 1 ? (Math.ceil(sw * .68) + 2) + 'px' : ''; }
+            if (o.P.shown !== f.j) { o.P.shown = f.j; const L = o.P[isEN() ? 'en' : 'nl']; o.P.lab.firstChild.nodeValue = L[f.j ? 2 : 0]; } });
         }
       }
+      const AL = 9, AW = 3.25;   // arrowhead as in the figure: 9 px long, 6.5 px wide
       for (const o of items) if (!o.P.short) {
-        const L = o.P.lab, xe = o.side < 0 ? o.lx + o.tw + 14 : o.lx - 14, xt = o.side < 0 ? o.lx + o.tw + 6 : o.lx - 6;
-        L.classList.toggle('r', o.side < 0); L.style.transform = `translate(${o.lx.toFixed(1)}px,${(o.ly - 11).toFixed(1)}px)`;
-        const dx = xe - o.x, dy = o.ly - o.y, d = Math.hypot(dx, dy) || 1;
-        o.P.line.setAttribute('points', `${(o.x + dx / d * 4).toFixed(1)},${(o.y + dy / d * 4).toFixed(1)} ${xe.toFixed(1)},${o.ly.toFixed(1)} ${xt.toFixed(1)},${o.ly.toFixed(1)}`);
+        const L = o.P.lab; L.classList.toggle('r', o.side < 0); L.style.transform = `translate(${o.lx.toFixed(1)}px,${(o.ly - 11).toFixed(1)}px)`;
+        const dx = o.x - o.x0, dy = o.y - o.ly, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, bx = o.x - ux * AL, by = o.y - uy * AL;
+        const pts = `${o.x.toFixed(1)},${o.y.toFixed(1)} ${(bx - uy * AW).toFixed(1)},${(by + ux * AW).toFixed(1)} ${(bx + uy * AW).toFixed(1)},${(by - ux * AW).toFixed(1)}`;
+        for (const g of o.P.line.children) { const [ln, pg] = g.children; ln.setAttribute('x1', o.x0.toFixed(1)); ln.setAttribute('y1', o.ly.toFixed(1)); ln.setAttribute('x2', bx.toFixed(1)); ln.setAttribute('y2', by.toFixed(1)); pg.setAttribute('points', pts); }
       }
-      for (const P of PINS) { const s = P.short ? '0' : '1'; if (P.lab.style.opacity !== s) { P.lab.style.opacity = s; P.lab.style.pointerEvents = P.short ? 'none' : 'auto'; } if (P.short) P.line.setAttribute('points', ''); }
+      for (const P of PINS) { const s = P.short ? '0' : '1'; if (P.lab.style.opacity !== s) { P.lab.style.opacity = s; P.lab.style.pointerEvents = P.short ? 'none' : 'auto'; } P.line.style.display = P.short ? 'none' : ''; P.el.classList.toggle('lab', !P.short); }
       window.__oogLab = { O, cv: [rr.left, rr.top, rr.width, rr.height], ui: U.map(q => [q.left, q.top, q.right, q.bottom].map(Math.round)) };
     };
     stage.onrender = update;
