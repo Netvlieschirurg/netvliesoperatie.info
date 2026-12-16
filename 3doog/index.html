@@ -194,7 +194,7 @@
   }
 
   // logo as a faint mark in the sclera (Dec 2026): it turns with the eye; same spot as in the figure "Hoe het oog werkt"
-  // (just outside the limbus, below the horizontal cut). Darkens the sclera by at most ~10 %; ignored by the hover labels.
+  // (just outside the limbus, below the horizontal cut). Darkens the sclera by at most ~20 %; ignored by the hover labels.
   stage.ready.then(async () => {
     try {
       for (let k = 0; k < 300 && !(window.__oogReady && stage._scene.getObjectByName('sclera_front')); k++) await new Promise(r => setTimeout(r, 200));   /* the model is built after the stage */
@@ -204,14 +204,14 @@
       const tex = new T.Texture(img); tex.colorSpace = T.NoColorSpace; tex.anisotropy = 4; tex.needsUpdate = true;
       const p0 = new T.Vector3(7.1443, -1.5378, 9.5162), n = p0.clone().normalize(), up = new T.Vector3(0, 1, 0);
       const upT = up.addScaledVector(n, -up.dot(n)).normalize(), u = new T.Vector3().crossVectors(upT, n).normalize(), v = upT.clone().negate();
-      const D = 1.65, N = 24, R = 12.02, pos = [], uv = [], idx = [];
+      const D = 2.5, N = 24, R = 12.02, pos = [], uv = [], idx = [];
       for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
         const q = p0.clone().addScaledVector(u, (i / N - .5) * D).addScaledVector(v, (j / N - .5) * D).setLength(R);
         pos.push(q.x, q.y, q.z); uv.push(i / N, 1 - j / N);
       }
       for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, c = a + N + 1; idx.push(a, c, a + 1, a + 1, c, c + 1); }
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-      const m = new T.MeshBasicMaterial({ color: 0x000000, alphaMap: tex, transparent: true, opacity: .10, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      const m = new T.MeshBasicMaterial({ color: 0x000000, alphaMap: tex, transparent: true, opacity: .20, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
       const logo = new T.Mesh(g, m); logo.name = 'logo_oogwit'; logo.renderOrder = 2; logo.raycast = () => {}; scl.add(logo);
       stage.kick && stage.kick(300);
     } catch (e) {}
