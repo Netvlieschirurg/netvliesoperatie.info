@@ -1,0 +1,3 @@
+© Van Overdam 2026. Alle rechten voorbehouden. Kopiëren, bewerken of hergebruiken van dit model, de code of de beelden alleen met schriftelijke toestemming. All rights reserved.
+
+three.js wordt apart geladen en valt onder de MIT-licentie van de makers.
